@@ -625,7 +625,10 @@ export default function ClientsPage() {
               <div className="grid grid-cols-2 gap-5">
                 <div className="space-y-2">
                   <label className="text-[11px] font-black text-[#6B6259] uppercase tracking-[0.1em]">
-                    Email Address
+                    Email Address{" "}
+                    <span className="normal-case font-normal text-[#9A8F82] tracking-normal">
+                      (optional)
+                    </span>
                   </label>
                   <input
                     type="email"

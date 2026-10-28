@@ -720,8 +720,10 @@ export default function QuotationsPage() {
     try {
       await sendQuotationEmail(id);
       showToast("Email sent!", "success");
-    } catch { showToast("Email failed", "error"); }
-    finally { setActionId(null); }
+    } catch (e: any) {
+      const msg = e?.detail || e?.message || "Email failed";
+      showToast(msg.includes("email not set") ? "Client email not set — update client profile first" : msg, "error");
+    } finally { setActionId(null); }
   }
 
   async function handleSend(id: string) {
