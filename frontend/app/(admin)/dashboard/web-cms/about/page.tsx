@@ -115,7 +115,7 @@ function SliderImageManager({
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/avif"
+          accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
           multiple
           className="hidden"
           onChange={(e) => { if (e.target.files?.length) handleFiles(e.target.files); }}
@@ -408,7 +408,7 @@ export default function WebCmsAboutPage() {
               onChange={(e) => setData({ ...data, narrative: { ...data.narrative, story_para_two: e.target.value } })} />
           </div>
         </div>
-        <MediaUploadField label="Hero / Workshop Image" kind="image" aspect="aspect-video"
+        <MediaUploadField label="Hero / Workshop Image" kind="image" aspect="aspect-[4/3]" hint="Recommended: landscape 4:3, 1600 x 1200 px (min 1200 x 900), JPG/WebP under 500 KB. Shown as 4:3 on the About page; edges may be cropped slightly."
           value={data.narrative.hero_image}
           onChange={(url) => setData({ ...data, narrative: { ...data.narrative, hero_image: url } })} />
       </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useCallback, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 
@@ -57,7 +58,7 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.touches[0].clientX);
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStart === null) return;
+    if (touchStart === null || zoomed) { setTouchStart(null); return; }
     const diff = touchStart - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 50) diff > 0 ? next() : prev();
     setTouchStart(null);
@@ -69,7 +70,9 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
     exit: (dir: number) => ({ x: dir > 0 ? "-60%" : "60%", opacity: 0, scale: 0.95 }),
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
@@ -87,7 +90,7 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
         />
 
         {/* Top bar */}
-        <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between px-4 md:px-6 py-3 md:py-4 bg-gradient-to-b from-black/60 to-transparent">
+        <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between px-4 md:px-6 py-3 md:py-4 bg-gradient-to-b from-black/60 to-transparent">
           <p className="text-white/60 text-xs md:text-sm font-medium tracking-widest">
             {index + 1} / {total}
           </p>
@@ -110,7 +113,10 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
         </div>
 
         {/* Image */}
-        <div className="relative z-10 w-full h-full flex items-center justify-center px-12 md:px-20 py-16">
+        <div
+          className="relative z-10 w-full h-full flex items-center justify-center px-12 md:px-20 py-16"
+          onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        >
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={index}
@@ -121,6 +127,7 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
               exit="exit"
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="relative flex items-center justify-center w-full h-full"
+              onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -135,23 +142,13 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
                 style={{ maxHeight: "calc(100vh - 8rem)", maxWidth: "calc(100vw - 6rem)" }}
                 draggable={false}
               />
-              {/* Close button visible when zoomed */}
-              {zoomed && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); onClose(); }}
-                  className="absolute top-3 right-3 z-20 flex items-center justify-center w-10 h-10 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/20 shadow-xl transition-colors"
-                  aria-label="Close"
-                >
-                  <X size={20} />
-                </button>
-              )}
             </motion.div>
           </AnimatePresence>
         </div>
 
         {/* Caption */}
         {current.caption && (
-          <div className="absolute bottom-14 md:bottom-16 inset-x-0 z-10 text-center px-6">
+          <div className="absolute bottom-14 md:bottom-16 inset-x-0 z-20 text-center px-6 pointer-events-none">
             <p className="text-white/70 text-xs md:text-sm">{current.caption}</p>
           </div>
         )}
@@ -161,14 +158,14 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
           <>
             <button
               onClick={prev}
-              className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white border border-white/10 hover:border-white/30 transition-all"
+              className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white border border-white/10 hover:border-white/30 transition-all"
               aria-label="Previous"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               onClick={next}
-              className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white border border-white/10 hover:border-white/30 transition-all"
+              className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white border border-white/10 hover:border-white/30 transition-all"
               aria-label="Next"
             >
               <ChevronRight size={20} />
@@ -178,7 +175,7 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
 
         {/* Dot indicators */}
         {total > 1 && total <= 12 && (
-          <div className="absolute bottom-4 md:bottom-6 inset-x-0 z-10 flex items-center justify-center gap-1.5">
+          <div className="absolute bottom-4 md:bottom-6 inset-x-0 z-30 flex items-center justify-center gap-1.5">
             {images.map((_, i) => (
               <button
                 key={i}
@@ -192,6 +189,7 @@ export default function ImageLightbox({ images, initialIndex = 0, onClose }: Pro
           </div>
         )}
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

@@ -118,7 +118,7 @@ export default function AboutImageSlider({ images, fallbackImage, interval = 500
               style={{
                 width: i === active ? 22 : 7,
                 height: 7,
-                background: i === active ? "#C49A45" : "rgba(255,255,255,0.65)",
+                background: i === active ? "var(--ds-gold)" : "rgba(255,255,255,0.65)",
                 border: "none",
                 padding: 0,
                 cursor: "pointer",

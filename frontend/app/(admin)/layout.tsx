@@ -27,6 +27,7 @@ import { IoNotificationsCircleOutline } from "react-icons/io5";
 import { CgWebsite } from "react-icons/cg";
 import { HiOutlineHome, HiOutlineUserGroup, HiOutlineSparkles, HiOutlineShoppingBag, HiOutlineCog6Tooth, HiOutlineSquares2X2, HiOutlineNewspaper, HiOutlineBriefcase, HiOutlineMagnifyingGlass, HiOutlinePhoto, HiOutlineInboxStack, HiOutlineScale } from "react-icons/hi2";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import { canAccessKey } from "@/lib/access";
 import "./../globals.css";
 
 // Nav items with role-based access control
@@ -130,6 +131,7 @@ export default function DashboardLayout({
   const [userName, setUserName] = useState<string>("");
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [pageAccess, setPageAccess] = useState<string[]>([]);
+  const [accessSet, setAccessSet] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -172,15 +174,18 @@ export default function DashboardLayout({
     Object.entries(PAGE_KEY_MAP).map(([k, v]) => [v, k])
   );
 
+  const accessUser = { role: userRole, page_access: pageAccess, page_access_set: accessSet };
+  // Single rule for sidebar + URL gate: owner = all; configured user = only ticked
+  // pages (even none); legacy user = role defaults. See lib/access.ts
   function canSee(href: string): boolean {
     if (isOwner) return true;
-    // If page_access is populated use it; Dashboard always visible
-    if (pageAccess.length > 0) {
-      if (href === "/dashboard") return true; // dashboard always visible to logged-in users
-      const key = HREF_TO_KEY[href];
-      return key ? pageAccess.includes(key) : true;
-    }
-    return true;
+    const key = HREF_TO_KEY[href];
+    return key ? canAccessKey(accessUser, key) : true;
+  }
+  // First page this user may open (used when /dashboard itself is not allowed)
+  function firstAllowedHref(): string | null {
+    const all = [...navItems, ...websiteCmsItems];
+    return all.find((i) => canSee(i.href))?.href ?? null;
   }
 
   useEffect(() => {
@@ -210,6 +215,7 @@ export default function DashboardLayout({
         if (Array.isArray(user.page_access)) {
           setPageAccess(user.page_access);
         }
+        setAccessSet(!!user.page_access_set);
 
         // Load avatar from stored user
         if (user.profile_image) {
@@ -254,6 +260,7 @@ export default function DashboardLayout({
       // Update page_access if present
       if (Array.isArray(user.page_access)) {
         setPageAccess(user.page_access);
+        if (typeof user.page_access_set === "boolean") setAccessSet(user.page_access_set);
         try {
           const stored = JSON.parse(localStorage.getItem("user") || "{}");
           localStorage.setItem("user", JSON.stringify({ ...stored, ...user }));
@@ -291,10 +298,19 @@ export default function DashboardLayout({
           const storedUser = stored ? JSON.parse(stored) : {};
           const storedAccess = JSON.stringify(storedUser.page_access ?? []);
           const freshAccess = JSON.stringify(data.page_access);
-          if (storedAccess !== freshAccess) {
-            const updated = { ...storedUser, page_access: data.page_access };
+          const freshSet = !!data.page_access_set;
+          const roleChanged = typeof data.role === "string" && storedUser.role !== data.role;
+          if (storedAccess !== freshAccess || !!storedUser.page_access_set !== freshSet || roleChanged) {
+            const updated = {
+              ...storedUser,
+              page_access: data.page_access,
+              page_access_set: freshSet,
+              ...(typeof data.role === "string" ? { role: data.role } : {}),
+            };
             localStorage.setItem("user", JSON.stringify(updated));
             setPageAccess(data.page_access);
+            setAccessSet(freshSet);
+            if (typeof data.role === "string") setUserRole(data.role.toLowerCase().trim());
           }
         }
         // If user was revoked server-side (is_active false)
@@ -311,6 +327,16 @@ export default function DashboardLayout({
     return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, authChecked]);
+
+  // If the user may not open /dashboard itself, send them to the first page they can use
+  useEffect(() => {
+    if (!authChecked || isOwner || pathname !== "/dashboard") return;
+    if (!canSee("/dashboard")) {
+      const first = firstAllowedHref();
+      if (first) router.replace(first);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authChecked, pathname, pageAccess, accessSet, userRole]);
 
   const handleLogout = () => {
     localStorage.clear();
@@ -330,37 +356,17 @@ export default function DashboardLayout({
   const checkPathAccess = (): boolean => {
     // Owner always has full access
     if (isOwner) return true;
-
-    // Dashboard home always accessible
-    if (pathname === "/dashboard") return true;
-
-    // If page_access is set, use it to gate all paths
-    if (pageAccess.length > 0) {
-      const matchedKey = Object.entries(PAGE_KEY_MAP).find(([, href]) =>
-        pathname === href || pathname.startsWith(href + "/")
-      )?.[0];
-      if (matchedKey) return pageAccess.includes(matchedKey);
-      return true; // path not in map — allow (e.g. /dashboard/profile)
-    }
-
-    // No page_access set — fall back to role-based defaults
+    // Longest matching page wins (so /dashboard/clients is "clients", not "dashboard")
+    const matchedKey = Object.entries(PAGE_KEY_MAP)
+      .filter(([, href]) => pathname === href || pathname.startsWith(href + "/"))
+      .sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+    if (matchedKey) return canAccessKey(accessUser, matchedKey);
+    // Pages outside the access list stay role-based
     if (pathname.startsWith("/dashboard/settings")) {
       return userRole === "owner" || userRole === "manager" || userRole === "accountant";
     }
-    if (
-      pathname.startsWith("/dashboard/quotations") ||
-      pathname.startsWith("/dashboard/portfolio") ||
-      pathname.startsWith("/dashboard/pending-users") ||
-      pathname.startsWith("/dashboard/web-cms")
-    ) {
-      return userRole === "owner" || userRole === "manager";
-    }
-    if (pathname.startsWith("/dashboard/invoices") || pathname.startsWith("/dashboard/payments")) {
-      return userRole === "owner" || userRole === "manager" || userRole === "accountant";
-    }
-    return true;
+    return true; // e.g. /dashboard/profile, /dashboard/access-control
   };
-
   if (!checkPathAccess()) {
     return (
       <div className="flex flex-col items-center justify-center h-screen w-full text-center bg-[#FAF8F5] p-6">
@@ -373,10 +379,10 @@ export default function DashboardLayout({
           attempt has been logged.
         </p>
         <button
-          onClick={() => router.replace("/dashboard")}
+          onClick={() => router.replace(firstAllowedHref() || "/dashboard/profile")}
           className="px-5 py-2.5 bg-[#C8922A] text-white rounded-lg font-medium text-sm hover:bg-[#b07f22] transition-colors"
         >
-          Back to Safe Zone
+          {firstAllowedHref() ? "Go to my pages" : "Go to my profile"}
         </button>
       </div>
     );
@@ -424,17 +430,7 @@ export default function DashboardLayout({
         {/* Navigation */}
         <nav className="flex-1 py-4 px-3 overflow-y-auto">
           {navItems.map((item) => {
-            // Dashboard always visible to all logged-in users
-            if (item.href === "/dashboard") {
-              // still render
-            } else if (!isOwner && pageAccess.length > 0) {
-              // page_access set — use it
-              if (!canSee(item.href)) return null;
-            } else {
-              // no page_access — use role defaults
-              if (item.roles && userRole && !item.roles.includes(userRole)) return null;
-            }
-
+            if (!canSee(item.href)) return null;
             const Icon = item.icon;
             const active = pathname === item.href;
 
@@ -459,11 +455,7 @@ export default function DashboardLayout({
 
           {/* Website CMS — show if owner/manager, OR if page_access includes any CMS item */}
           {(() => {
-            const cmsItemsToShow = websiteCmsItems.filter((item) => {
-              if (isOwner) return true;
-              if (pageAccess.length > 0) return canSee(item.href);
-              return userRole === "owner" || userRole === "manager";
-            });
+            const cmsItemsToShow = websiteCmsItems.filter((item) => canSee(item.href));
             if (cmsItemsToShow.length === 0) return null;
             return (
               <>

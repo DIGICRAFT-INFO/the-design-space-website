@@ -71,6 +71,26 @@ export default function WebCmsPortfolioPage() {
   }
   useEffect(load, []);
 
+  // Top features first, then lowest sort order, then newest - same order the website uses
+  const ordered = [...portfolios].sort(
+    (a, b) =>
+      Number(!!b.is_top_feature) - Number(!!a.is_top_feature) ||
+      (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+      new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  );
+  const topFeatures = ordered.filter((p) => p.is_top_feature);
+
+  async function toggleTopFeature(p: Portfolio, value: boolean) {
+    patchLocal(p.id, { is_top_feature: value });
+    try {
+      await updatePortfolio(p.id, { is_top_feature: value });
+      setToast({ message: value ? "Added to Top Features" : "Removed from Top Features", type: "success" });
+    } catch (e) {
+      patchLocal(p.id, { is_top_feature: !value });
+      setToast({ message: getErrorMessage(e), type: "error" });
+    }
+  }
+
   function patchLocal(id: string, patch: Partial<Portfolio>) {
     setPortfolios((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
@@ -83,6 +103,7 @@ export default function WebCmsPortfolioPage() {
         project_type: p.project_type,
         project_type_label: p.project_type_label || "",
         is_featured: p.is_featured,
+        is_top_feature: p.is_top_feature,
         sort_order: p.sort_order,
         metrics: p.metrics,
         custom_categories: p.custom_categories,
@@ -125,6 +146,35 @@ export default function WebCmsPortfolioPage() {
       </p>
 
       <div className="bg-white border border-[#EDE8DF] rounded-2xl p-5 mb-6">
+        <h2 className="text-[14px] font-bold text-[#2B2620] mb-1 flex items-center gap-1.5">
+          <Star size={14} className="text-[#C8922A] fill-[#C8922A]" /> Top Features
+        </h2>
+        <p className="text-[11px] text-[#9A8F82] mb-3">
+          These projects show first on the website Portfolio page, in this order (lowest Sort Order first). Tick &ldquo;Top feature&rdquo; inside a project below to add it here. All other projects follow after these.
+        </p>
+        {topFeatures.length === 0 ? (
+          <p className="text-[12px] text-[#9A8F82]">No top features yet.</p>
+        ) : (
+          <ol className="space-y-2">
+            {topFeatures.map((p, i) => (
+              <li key={p.id} className="flex items-center gap-3 border border-[#EDE8DF] rounded-xl px-3 py-2 bg-[#FAF8F5]">
+                <span className="w-6 h-6 rounded-full bg-[#C8922A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                <div className="w-10 h-10 rounded-lg overflow-hidden bg-white shrink-0">
+                  {p.images?.[0] && <img src={resolveImageUrl(p.images[0].file_url)} alt="" className="w-full h-full object-cover" />}
+                </div>
+                <button type="button" onClick={() => setOpenId(p.id)} className="flex-1 min-w-0 text-left">
+                  <p className="text-[13px] font-semibold text-[#2B2620] truncate">{p.title}</p>
+                  <p className="text-[11px] text-[#9A8F82] capitalize">Sort order {p.sort_order ?? 0} &middot; {p.status}</p>
+                </button>
+                <button type="button" onClick={() => toggleTopFeature(p, false)} className="text-[11px] text-red-500 hover:bg-red-50 rounded-lg px-2 py-1 shrink-0">
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <div className="bg-white border border-[#EDE8DF] rounded-2xl p-5 mb-6">
         <h2 className="text-[14px] font-bold text-[#2B2620] mb-1">Categories</h2>
         <p className="text-[11px] text-[#9A8F82] mb-3">Free-form tags (e.g. &ldquo;Modular Kitchens&rdquo;, &ldquo;Luxury Villas&rdquo;) — assign them to projects below.</p>
         <div className="flex gap-2 mb-3">
@@ -161,7 +211,7 @@ export default function WebCmsPortfolioPage() {
         </p>
       ) : (
         <div className="space-y-3">
-          {portfolios.map((p) => {
+          {ordered.map((p) => {
             const open = openId === p.id;
             return (
               <div key={p.id} className="bg-white border border-[#EDE8DF] rounded-2xl overflow-hidden">
@@ -172,6 +222,7 @@ export default function WebCmsPortfolioPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-[14px] font-semibold text-[#2B2620] truncate flex items-center gap-1.5">
                       {p.title}
+                      {p.is_top_feature && <span className="text-[9px] tracking-wide uppercase bg-[#C8922A] text-white px-1.5 py-0.5 rounded-full">Top</span>}
                       {p.is_featured && <Star size={12} className="text-[#C8922A] fill-[#C8922A]" />}
                     </p>
                     <p className="text-[11px] text-[#9A8F82] capitalize">
@@ -213,6 +264,10 @@ export default function WebCmsPortfolioPage() {
                       </div>
                     </div>
 
+                    <label className="flex items-center gap-2 text-[12px] text-[#6B6259] mb-2">
+                      <input type="checkbox" checked={!!p.is_top_feature} onChange={(e) => toggleTopFeature(p, e.target.checked)} />
+                      Top feature (show first on the website Portfolio page)
+                    </label>
                     <label className="flex items-center gap-2 text-[12px] text-[#6B6259] mb-4">
                       <input type="checkbox" checked={!!p.is_featured} onChange={(e) => patchLocal(p.id, { is_featured: e.target.checked })} />
                       Feature on Home page bento grid

@@ -105,7 +105,7 @@ export default async function HomePage() {
 
           <div className="relative z-10 max-w-[1600px] w-full mx-auto px-6 md:px-10 pb-16 md:pb-20">
             <FadeIn>
-              <p className="text-[12px] tracking-[0.3em] uppercase text-[#E6C687] mb-4">
+              <p className="text-[12px] tracking-[0.3em] uppercase text-[var(--ds-gold)] mb-4">
                 {hero?.mini_title || "THE DESIGN SPACE"}
               </p>
             </FadeIn>

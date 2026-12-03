@@ -73,7 +73,7 @@ export default function PortfolioGrid({ items, categories = [] }: { items: Publi
           </p>
         </div>
       ) : (
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 md:gap-5 [column-fill:_balance]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 md:gap-x-5 items-start">
           {filtered.map((item, i) => {
             const gallery = (item.images || []).map((img) => ({
               src: resolveMediaUrl(img.file_url) || "/logo.png",

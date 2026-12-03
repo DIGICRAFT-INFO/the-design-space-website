@@ -24,7 +24,7 @@ export default function WhoWeAreSection({ data }: Props) {
             <FadeIn>
               <p
                 className="mb-4 tracking-[0.25em] uppercase text-[11px] font-semibold"
-                style={{ color: "#C49A45" }}
+                style={{ color: "var(--ds-gold)" }}
               >
                 Who We Are
               </p>
@@ -57,13 +57,6 @@ export default function WhoWeAreSection({ data }: Props) {
               </p>
             </FadeIn>
 
-            {/* Decorative gold rule */}
-            <FadeIn delay={0.55}>
-              <div
-                className="mt-8 h-px w-16"
-                style={{ background: "#C49A45", opacity: 0.6 }}
-              />
-            </FadeIn>
           </div>
 
           {/* ── Right: Image Slider ─────────────────────────────────── */}

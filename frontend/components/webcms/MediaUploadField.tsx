@@ -12,12 +12,14 @@ export default function MediaUploadField({
   kind = "image",
   label,
   aspect = "aspect-video",
+  hint,
 }: {
   value?: string;
   onChange: (fileUrl: string) => void;
   kind?: "image" | "video";
   label?: string;
   aspect?: string;
+  hint?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -71,11 +73,12 @@ export default function MediaUploadField({
           </button>
         )}
       </div>
+      {hint && <p className="text-[11px] text-[#9A8F82] mt-1.5">{hint}</p>}
       {error && <p className="text-[11px] text-red-500 mt-1">{error}</p>}
       <input
         ref={inputRef}
         type="file"
-        accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/avif"}
+        accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"}
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];

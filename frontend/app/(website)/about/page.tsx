@@ -117,7 +117,7 @@ export default async function AboutPage() {
             <RevealImage
               src={resolveMediaUrl(narrative?.hero_image) || "/logo.png"}
               alt="The Design Space studio"
-              className="aspect-[4/5] rounded-sm"
+              className="aspect-[4/3] rounded-sm"
               cursorLabel="Our Studio"
             />
           </div>

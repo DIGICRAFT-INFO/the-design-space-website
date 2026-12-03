@@ -31,6 +31,7 @@ exports.token_obtain_pair = async (req, res) => {
           full_name: user.full_name,
           role: user.role,
           page_access: user.page_access || [],
+          page_access_set: !!user.page_access_set,
         }
       });
     } else {
@@ -57,7 +58,9 @@ exports.register = async (req, res) => {
     }
 
     // default property model se is_active: false utha legi
-    const user = await User.create({ email, full_name, role, password });
+    // Self-registration can never create an owner (or any unknown role); a manager still has to approve the account.
+    const safe_role = ['manager', 'accountant', 'designer'].includes(role) ? role : 'designer';
+    const user = await User.create({ email, full_name, role: safe_role, password });
     res.status(201).json({
       id: user._id, 
       email: user.email, 
@@ -82,6 +85,7 @@ exports.me = async (req, res) => {
     role: req.user.role,
     is_active: req.user.is_active,
     page_access: req.user.page_access || [],
+    page_access_set: !!req.user.page_access_set,
     created_at: req.user.created_at
   });
 };

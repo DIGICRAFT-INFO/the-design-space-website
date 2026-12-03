@@ -32,6 +32,8 @@ export default function Navbar({ productsNavLabel }: { productsNavLabel?: string
   const [menuOpen, setMenuOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
+  // Homepage only: white logo + nav over the hero, until the user scrolls
+  const onHero = pathname === "/" && !scrolled && !menuOpen;
 
   useEffect(() => {
     const check = () => setIsDark(document.documentElement.classList.contains("dark"));
@@ -70,6 +72,16 @@ export default function Navbar({ productsNavLabel }: { productsNavLabel?: string
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.9, ease: EASE }}
+        style={
+          onHero
+            ? ({
+                "--ds-ink": "#FFFFFF",
+                "--ds-gold": "#D2AC47",
+                "--ds-bg": "#0D0D0C",
+                "--ds-border": "rgba(255,255,255,0.4)",
+              } as React.CSSProperties)
+            : undefined
+        }
         className={`fixed top-0 inset-x-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
           scrolled || menuOpen
             ? "bg-[var(--ds-bg)]/70 backdrop-blur-xl border-b border-[var(--ds-border)]"
@@ -95,10 +107,10 @@ export default function Navbar({ productsNavLabel }: { productsNavLabel?: string
               className="relative flex items-center"
             >
               <img
-                src={isDark ? "/tds_white_logo.png" : "/TheDesignSpace_Navbarlogo.png"}
+                src={isDark || onHero ? "/tds_white_logo.png" : "/TheDesignSpace_Navbarlogo.png"}
                 alt="The Design Space Logo"
                 className={`object-contain relative z-10 transition-all duration-300 ${
-                  isDark
+                  isDark || onHero
                     ? "h-16 md:h-20 w-auto"
                     : "h-12 md:h-14 w-auto max-w-[200px] md:max-w-[240px]"
                 }`}

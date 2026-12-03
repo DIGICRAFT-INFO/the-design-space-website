@@ -14,7 +14,7 @@ export default function CareersBanner({
   return (
     <section className="bg-[var(--ds-ink)] text-[var(--ds-bg)]">
       <div className="max-w-[1600px] mx-auto px-6 md:px-10 py-24 md:py-32 text-center">
-        <p className="text-[12px] tracking-[0.3em] uppercase text-[#E6C687] mb-5">Careers</p>
+        <p className="text-[12px] tracking-[0.3em] uppercase text-[var(--ds-gold)] mb-5">Careers</p>
         <SplitText
           text={title}
           as="h2"

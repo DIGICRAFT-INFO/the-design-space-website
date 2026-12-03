@@ -1,0 +1,21 @@
+# Dependabot: opens pull requests automatically when newer package versions are released.
+# - Security fixes for vulnerable packages come as separate, immediate PRs (enabled by default).
+# - Normal minor/patch updates are grouped into ONE weekly PR so there is no flood.
+# - Major upgrades (may break things) arrive as their own PR, so you can review them.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"

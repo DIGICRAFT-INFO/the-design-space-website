@@ -86,18 +86,14 @@ export default function ServicesList({ packages }: { packages: WebServicePackage
 
                   {/* Arrow icon */}
                   <div className="flex items-center gap-2 ml-4 shrink-0">
-                    <motion.div
-                      animate={{ rotate: isOpen ? 90 : 0 }}
-                      transition={{ duration: 0.3, ease: EASE }}
-                      className="hidden lg:flex"
-                    >
+                    <div className="hidden lg:flex">
                       <ArrowRight
                         size={16}
                         className={`transition-colors ${
                           isOpen ? "text-[var(--ds-gold)]" : "text-[var(--ds-ink-soft)] group-hover:text-[var(--ds-gold)]"
                         }`}
                       />
-                    </motion.div>
+                    </div>
                     <motion.div
                       animate={{ rotate: isOpen ? 180 : 0 }}
                       transition={{ duration: 0.3, ease: EASE }}
@@ -151,6 +147,7 @@ export default function ServicesList({ packages }: { packages: WebServicePackage
                       <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-7 shadow-sm">
                         <ZoomableImage
                           src={resolveMediaUrl(pkg.cover_image) || "/logo.png"}
+                          autoTrim
                           alt={pkg.package_name}
                           className="w-full h-full"
                         />
@@ -205,6 +202,7 @@ function PackageDetail({
       <div className="relative aspect-[4/3] rounded-xl overflow-hidden mb-5 lg:hidden shadow-sm">
         <ZoomableImage
           src={resolveMediaUrl(pkg.cover_image) || "/logo.png"}
+                          autoTrim
           alt={pkg.package_name}
           className="w-full h-full"
         />

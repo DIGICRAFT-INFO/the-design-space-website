@@ -63,6 +63,7 @@ const portfolioSchema = new mongoose.Schema(
     // Villas") — separate from project_type, which is the fixed public filter.
     custom_categories: [{ type: String, maxLength: 100 }],
     is_featured: { type: Boolean, default: false }, // shown in Home bento grid
+    is_top_feature: { type: Boolean, default: false }, // pinned first on the public Portfolio page
     sort_order: { type: Number, default: 0 },
     metrics: {
       location: { type: String, default: '', maxLength: 200 },

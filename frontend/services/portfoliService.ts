@@ -58,6 +58,7 @@ export type Portfolio = {
   project_type_label?: string;
   custom_categories?: string[];
   is_featured?: boolean;
+  is_top_feature?: boolean;
   sort_order?: number;
   metrics?: { location: string; area_sqft: number | null; scope_duration: string };
 };
@@ -72,6 +73,7 @@ export type CreatePortfolioPayload = {
   project_type_label?: string;
   custom_categories?: string[];
   is_featured?: boolean;
+  is_top_feature?: boolean;
   sort_order?: number;
   metrics?: { location: string; area_sqft: number | null; scope_duration: string };
 };

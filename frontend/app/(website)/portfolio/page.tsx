@@ -21,7 +21,14 @@ export default async function PortfolioPage() {
   ]);
 
   // Resolve all image URLs server-side so client components get absolute URLs
-  const items = rawItems.map((item) => ({
+  // Top features first, then by admin sort order (lowest first), then newest
+  const sortedItems = rawItems.slice().sort(
+    (a, b) =>
+      Number(!!b.is_top_feature) - Number(!!a.is_top_feature) ||
+      (a.sort_order ?? 0) - (b.sort_order ?? 0) ||
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+  const items = sortedItems.map((item) => ({
     ...item,
     images: (item.images || []).map((img) => ({
       ...img,

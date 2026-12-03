@@ -15,8 +15,8 @@
   --ds-ink: #1C1C1C;
   --ds-ink-soft: #6B6259;
   --ds-border: #E5E5E5;
-  --ds-gold: #B8923F;
-  --ds-gold-soft: #D4AF37;
+  --ds-gold: #D2AC47;
+  --ds-gold-soft: #f6c525;
 }
 
 .dark {
@@ -25,7 +25,7 @@
   --ds-ink: #F1F1F0;
   --ds-ink-soft: #A8A29A;
   --ds-border: #262624;
-  --ds-gold: #D4AF37;
+  --ds-gold: #D2AC47;
   --ds-gold-soft: #E6C687;
 }
 

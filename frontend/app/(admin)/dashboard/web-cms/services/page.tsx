@@ -160,7 +160,7 @@ export default function WebCmsServicesPage() {
                         />
                       </div>
                     </div>
-                    <MediaUploadField label="Cover Image" kind="image" aspect="aspect-video" value={pkg.cover_image} onChange={(url) => patchLocal(pkg.id, { cover_image: url })} />
+                    <MediaUploadField label="Cover Image" kind="image" aspect="aspect-[4/3]" hint="Recommended: 4:3 landscape, 1600 x 1200 px, JPG/WebP under 500 KB. It fills the frame automatically; plain white borders on the file are trimmed." value={pkg.cover_image} onChange={(url) => patchLocal(pkg.id, { cover_image: url })} />
 
                     <div className="mb-4">
                       <label className={labelClass}>Published Date (optional)</label>

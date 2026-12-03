@@ -39,6 +39,7 @@ import {
   Cell,
 } from "recharts";
 import API_BASE_URL from "@/lib/config";
+import { canAccessKey } from "@/lib/access";
 import DateCalendarWidget from "@/components/dashboard/DateCalendarWidget";
 import WeatherWidget from "@/components/dashboard/WeatherWidget";
 import LoadingState from "@/components/ui/LoadingState";
@@ -260,6 +261,7 @@ export default function DashboardPage() {
   const [isApproved, setIsApproved] = useState(true);
   const [userRole, setUserRole] = useState<string>("designer");
   const [pageAccess, setPageAccess] = useState<string[]>([]);
+  const [accessSet, setAccessSet] = useState(false);
 
   useEffect(() => {
     try {
@@ -269,17 +271,16 @@ export default function DashboardPage() {
         setUserName(userData.full_name?.split(" ")[0] || "User");
         setUserRole(userData.role?.toLowerCase() || "designer");
         if (Array.isArray(userData.page_access)) setPageAccess(userData.page_access);
+        setAccessSet(!!userData.page_access_set);
         if (userData.is_active === false) setIsApproved(false);
       }
     } catch {}
   }, []);
 
   // Helper: owner sees all, others check page_access
-  const hasAccess = (key: string) => {
-    if (userRole === "owner") return true;
-    if (pageAccess.length === 0) return true; // no restrictions set
-    return pageAccess.includes(key);
-  };
+  // Same rule as the sidebar (lib/access.ts): configured users see only what is ticked
+  const hasAccess = (key: string) =>
+    canAccessKey({ role: userRole, page_access: pageAccess, page_access_set: accessSet }, key);
 
   // Auto-logout if account is revoked and redirect to login
   useEffect(() => {
@@ -511,7 +512,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── KPI Cards Row 2: Business ───────────────────────────────────────── */}
-      {userRole !== "accountant" && (hasAccess("clients") || hasAccess("projects") || hasAccess("quotations") || hasAccess("enquiries")) && (
+      {(hasAccess("clients") || hasAccess("projects") || hasAccess("quotations") || hasAccess("enquiries")) && (
         <div>
           <p className="text-[10px] font-black text-[#9A8F82] uppercase tracking-widest mb-3">Business Metrics</p>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -524,9 +525,11 @@ export default function DashboardPage() {
       )}
 
       {/* ── Chart + Activity ────────────────────────────────────────────────── */}
+      {(hasAccess("invoices") || hasAccess("payments") || hasAccess("notifications")) && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
         {/* Performance Chart */}
+        {(hasAccess("invoices") || hasAccess("payments")) && (
         <div className="lg:col-span-2 bg-white rounded-2xl border border-[#EDE8DF] p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
@@ -574,8 +577,10 @@ export default function DashboardPage() {
           )}
         </div>
 
+        )}
         {/* Notifications Feed */}
-        <div className="bg-white rounded-2xl border border-[#EDE8DF] p-6">
+        {hasAccess("notifications") && (
+        <div className={`bg-white rounded-2xl border border-[#EDE8DF] p-6 ${!(hasAccess("invoices") || hasAccess("payments")) ? "lg:col-span-3" : ""}`}>
           <SectionHeader title="Recent Activity" href="/dashboard/notifications" />
           <div className="space-y-3">
             {notifications.length === 0 ? (
@@ -598,10 +603,12 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
+        )}
       </div>
+      )}
 
       {/* ── Middle Row: Projects + Enquiries ───────────────────────────────── */}
-      {userRole !== "accountant" && (hasAccess("projects") || hasAccess("enquiries")) && (
+      {(hasAccess("projects") || hasAccess("enquiries")) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
         {/* Projects */}
@@ -683,7 +690,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── Proposals + Quotations ──────────────────────────────────────────── */}
-      {userRole !== "accountant" && (hasAccess("proposals") || hasAccess("quotations")) && (
+      {(hasAccess("proposals") || hasAccess("quotations")) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
         {/* Proposals */}

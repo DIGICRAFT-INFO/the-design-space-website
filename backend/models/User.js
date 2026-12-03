@@ -51,6 +51,10 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // true once an admin has configured page_access via Access Control. From then on
+    // page_access is authoritative even when empty (empty = no pages).
+    // false/absent = legacy account, falls back to role defaults.
+    page_access_set: { type: Boolean, default: false },
     access_granted_by: { type: String, ref: 'User', default: null },
     access_granted_at: { type: Date, default: null },
   },

@@ -21,6 +21,14 @@ const app = express();
 // Trust Hostinger's reverse proxy so express-rate-limit can correctly
 // identify client IPs from the X-Forwarded-For header.
 app.set('trust proxy', 1);
+app.disable('x-powered-by'); // do not advertise Express to scanners
+
+// Basic security headers (API only, so no CSP / frame rules that could break PDF previews)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 // ==========================================
 // 1. MIDDLEWARES
@@ -166,9 +174,12 @@ app.use((req, res, next) => {
 // Generic global error handler (Catches server crashes)
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(err.status || 500).json({
-    error: err.message || 'Server Error',
-    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+  const status = err.status || 500;
+  const isProd = process.env.NODE_ENV === 'production';
+  res.status(status).json({
+    // In production never leak internal error text for 5xx responses
+    error: isProd && status >= 500 ? 'Server Error' : (err.message || 'Server Error'),
+    stack: isProd ? null : err.stack,
   });
 });
 

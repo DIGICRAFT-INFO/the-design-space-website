@@ -169,7 +169,7 @@ export default function ServiceForm({ initialData, onSubmit, onCancel, isSubmitt
             ref={fileInputRef}
             type="file"
             multiple
-            accept={ACCEPTED_TYPES.join(",")}
+            accept={[...ACCEPTED_TYPES, ".jpg", ".jpeg", ".png", ".webp", ".mp4", ".mov", ".pdf"].join(",")}
             onChange={handleFileSelect}
             className="hidden"
           />

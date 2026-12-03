@@ -14,7 +14,7 @@ const TIER_BG: Record<string, string> = {
 };
 
 const TIER_DOT: Record<string, string> = {
-  residential: "bg-[#C8922A]",
+  residential: "bg-[var(--ds-gold)]",
   commercial:  "bg-[#4F46E5]",
   turnkey:     "bg-[#16A34A]",
   consultation:"bg-[#EA580C]",
@@ -38,7 +38,7 @@ export default function ServicesMarquee({ services }: Props) {
       {/* Header */}
       <div className="max-w-[1600px] mx-auto px-6 md:px-10 mb-10 flex items-end justify-between">
         <div>
-          <span className="inline-block text-[11px] tracking-[0.3em] uppercase text-[#C8922A] mb-3 px-3 py-1 bg-[#C8922A]/10 rounded-full">
+          <span className="inline-block text-[11px] tracking-[0.3em] uppercase text-[var(--ds-gold)] mb-3 px-3 py-1 bg-[var(--ds-gold)]/10 rounded-full">
             What We Do
           </span>
           <h2
@@ -50,7 +50,7 @@ export default function ServicesMarquee({ services }: Props) {
         </div>
         <Link
           href="/services"
-          className="hidden md:inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-white/60 hover:text-[#C8922A] border-b border-white/20 hover:border-[#C8922A] pb-0.5 transition-colors"
+          className="hidden md:inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-white/60 hover:text-[var(--ds-gold)] border-b border-white/20 hover:border-[var(--ds-gold)] pb-0.5 transition-colors"
         >
           View All Services →
         </Link>
@@ -78,7 +78,7 @@ export default function ServicesMarquee({ services }: Props) {
             <Link
               key={`${service.id}-${idx}`}
               href="/services"
-              className={`group flex-shrink-0 w-[280px] md:w-[320px] rounded-2xl p-6 border border-white/5 hover:border-[#C8922A]/40 transition-all duration-300 ${TIER_BG[service.tier_classification] || "bg-[#F5F5F5]"}`}
+              className={`group flex-shrink-0 w-[280px] md:w-[320px] rounded-2xl p-6 border border-white/5 hover:border-[var(--ds-gold)]/40 transition-all duration-300 ${TIER_BG[service.tier_classification] || "bg-[#F5F5F5]"}`}
             >
               {/* Dot + tier */}
               <div className="flex items-center gap-2 mb-4">
@@ -90,7 +90,7 @@ export default function ServicesMarquee({ services }: Props) {
 
               {/* Service name */}
               <h3
-                className="text-[18px] font-semibold text-[#1C1C1C] leading-snug mb-3 group-hover:text-[#C8922A] transition-colors"
+                className="text-[18px] font-semibold text-[#1C1C1C] leading-snug mb-3 group-hover:text-[var(--ds-gold)] transition-colors"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {service.package_name}
@@ -119,7 +119,7 @@ export default function ServicesMarquee({ services }: Props) {
 
               {/* Price */}
               {service.price_estimation && (
-                <p className="mt-4 text-[11px] font-bold text-[#C8922A] tracking-wider">
+                <p className="mt-4 text-[11px] font-bold text-[var(--ds-gold)] tracking-wider">
                   {service.price_estimation}
                 </p>
               )}
@@ -132,7 +132,7 @@ export default function ServicesMarquee({ services }: Props) {
       <div className="md:hidden mt-8 text-center">
         <Link
           href="/services"
-          className="inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-white/60 hover:text-[#C8922A] border-b border-white/20 hover:border-[#C8922A] pb-0.5 transition-colors"
+          className="inline-flex items-center gap-2 text-[11px] tracking-[0.14em] uppercase text-white/60 hover:text-[var(--ds-gold)] border-b border-white/20 hover:border-[var(--ds-gold)] pb-0.5 transition-colors"
         >
           View All Services →
         </Link>

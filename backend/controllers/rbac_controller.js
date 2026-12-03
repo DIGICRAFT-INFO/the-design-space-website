@@ -74,7 +74,8 @@ exports.create_managed_user = async (req, res) => {
       password,
       role: role || 'designer',
       is_active: true, // instantly active — superadmin created
-      page_access: page_access || [],
+      page_access: Array.isArray(page_access) ? page_access.filter((p) => ALL_PAGES.includes(p)) : [],
+      page_access_set: true,
       access_granted_by: req.user._id,
       access_granted_at: new Date(),
     });
@@ -115,7 +116,10 @@ exports.update_managed_user = async (req, res) => {
 
     if (full_name !== undefined) user.full_name = full_name;
     if (role !== undefined) user.role = role;
-    if (page_access !== undefined) user.page_access = page_access;
+    if (page_access !== undefined) {
+      user.page_access = Array.isArray(page_access) ? page_access.filter((p) => ALL_PAGES.includes(p)) : [];
+      user.page_access_set = true;
+    }
 
     if (email !== undefined && email !== user.email) {
       const existing = await User.findOne({ email });
@@ -146,7 +150,10 @@ exports.grant_access = async (req, res) => {
     if (!user) return res.status(404).json({ detail: 'User not found.' });
 
     user.is_active = true;
-    user.page_access = page_access || user.page_access;
+    if (Array.isArray(page_access)) {
+      user.page_access = page_access.filter((p) => ALL_PAGES.includes(p));
+      user.page_access_set = true;
+    }
     if (role) user.role = role;
     user.access_granted_by = req.user._id;
     user.access_granted_at = new Date();
@@ -175,6 +182,7 @@ exports.revoke_access = async (req, res) => {
 
     user.is_active = false;
     user.page_access = [];
+    user.page_access_set = true;
     await user.save();
 
     await createNotification({
@@ -219,7 +227,7 @@ exports.update_page_access = async (req, res) => {
 
     const user = await User.findByIdAndUpdate(
       req.params.userId,
-      { page_access, access_granted_by: req.user._id, access_granted_at: new Date() },
+      { page_access: page_access.filter((p) => ALL_PAGES.includes(p)), page_access_set: true, access_granted_by: req.user._id, access_granted_at: new Date() },
       { new: true }
     ).select('-password');
 
@@ -251,6 +259,7 @@ exports.get_my_access = async (req, res) => {
       role: user.role,
       is_active: user.is_active,
       page_access: user.page_access || [],
+      page_access_set: !!user.page_access_set,
     });
   } catch (err) {
     res.status(500).json({ detail: err.message });

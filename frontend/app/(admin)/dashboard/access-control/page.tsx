@@ -451,7 +451,7 @@ export default function AccessControlPage() {
                     <div>
                       <button onClick={() => setDrawer(user)}
                         className="text-[12px] font-semibold text-[#C8922A] hover:underline">
-                        {user.page_access.length === ALL_PAGE_KEYS.length ? "All pages" : `${user.page_access.length} pages`}
+                        {!user.page_access_set && user.page_access.length === 0 ? "Role default" : user.page_access.length === ALL_PAGE_KEYS.length ? "All pages" : `${user.page_access.length} pages`}
                       </button>
                     </div>
 

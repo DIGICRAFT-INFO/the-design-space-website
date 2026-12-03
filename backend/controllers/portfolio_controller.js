@@ -115,7 +115,7 @@ exports.get_portfolio_detail = async (req, res) => {
 // BUG FIX: Was missing notification trigger
 exports.create_portfolio = async (req, res) => {
   try {
-    const { title, description, category, project, status, project_type, is_featured, sort_order, metrics, custom_categories } = req.body;
+    const { title, description, category, project, status, project_type, is_featured, is_top_feature, sort_order, metrics, custom_categories } = req.body;
     if (!title) return res.status(400).json({ error: 'Title is required.' });
 
     const portfolio = await Portfolio.create({
@@ -127,6 +127,7 @@ exports.create_portfolio = async (req, res) => {
       created_by:  req.user ? req.user._id : null,
       project_type: project_type || 'other',
       is_featured: !!is_featured,
+      is_top_feature: !!is_top_feature,
       sort_order:  sort_order || 0,
       metrics:     metrics || undefined,
       custom_categories: custom_categories || [],
@@ -159,7 +160,7 @@ exports.update_portfolio = async (req, res) => {
     const portfolio = await Portfolio.findById(req.params.id);
     if (!portfolio) return res.status(404).json({ error: 'Portfolio not found.' });
 
-    const fields = ['title', 'description', 'category', 'project', 'status', 'project_type', 'is_featured', 'sort_order', 'metrics', 'custom_categories'];
+    const fields = ['title', 'description', 'category', 'project', 'status', 'project_type', 'is_featured', 'is_top_feature', 'sort_order', 'metrics', 'custom_categories'];
     fields.forEach(f => { if (req.body[f] !== undefined) portfolio[f] = req.body[f]; });
     await portfolio.save();
 
@@ -380,6 +381,7 @@ function toPublicPortfolio(p) {
     project_type: obj.project_type,
     custom_categories: obj.custom_categories || [],
     is_featured: obj.is_featured,
+    is_top_feature: !!obj.is_top_feature,
     sort_order: obj.sort_order,
     metrics: obj.metrics,
     images: (obj.images || [])
@@ -413,7 +415,7 @@ exports.list_public_portfolios = async (req, res) => {
     if (req.query.featured === 'true') filter.is_featured = true;
     if (req.query.tag) filter.custom_categories = req.query.tag;
 
-    const portfolios = await Portfolio.find(filter).sort({ sort_order: 1, created_at: -1 });
+    const portfolios = await Portfolio.find(filter).sort({ is_top_feature: -1, sort_order: 1, created_at: -1 });
     res.json(portfolios.map(toPublicPortfolio));
   } catch (error) {
     res.status(500).json({ error: error.message });

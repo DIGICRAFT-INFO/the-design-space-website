@@ -294,7 +294,7 @@ function PortfolioCard({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
+                accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
                 multiple
                 hidden
                 onChange={(e) => {

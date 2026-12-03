@@ -188,7 +188,7 @@ export default function HeroSlider({ slides, autoPlayInterval = 5000 }: Props) {
             exit="exit"
           >
             <FadeIn>
-              <p className="text-[12px] tracking-[0.3em] uppercase text-[#E6C687] mb-4">
+              <p className="text-[12px] tracking-[0.3em] uppercase text-[var(--ds-gold)] mb-4">
                 {activeSlide.mini_title || "THE DESIGN SPACE"}
               </p>
             </FadeIn>

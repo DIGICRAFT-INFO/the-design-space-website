@@ -37,7 +37,7 @@ export default async function PortfolioDetailPage({ params }: { params: Promise<
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 max-w-[1600px] mx-auto px-6 md:px-10 pb-12 md:pb-16">
-          <p className="text-[12px] tracking-[0.3em] uppercase text-[#E6C687] mb-3 capitalize">
+          <p className="text-[12px] tracking-[0.3em] uppercase text-[var(--ds-gold)] mb-3 capitalize">
             {project.project_type}
           </p>
           <SplitText

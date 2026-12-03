@@ -8,6 +8,17 @@ const careerController = require('../controllers/web_career_controller');
 const seoController = require('../controllers/web_seo_controller');
 const serviceInquiryController = require('../controllers/service_inquiry_controller');
 const handleUpload = require('../middleware/handleUpload');
+const rateLimit = require('express-rate-limit');
+
+// Public forms (contact, careers, service inquiry) accept files / write to the DB
+// without a login, so cap them per IP to stop spam and upload abuse.
+const formLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many submissions. Please try again in a few minutes.' },
+});
 
 // Content reads — no auth, published-only data
 router.get('/home', webCmsController.get_home);
@@ -27,14 +38,15 @@ router.get('/blog/:slug', blogController.get_blog_post_public);
 
 // Careers
 router.get('/careers', careerController.list_jobs_public);
-router.post('/careers/apply', handleUpload(careerController.uploadResume.single('resume')), careerController.apply_to_job);
+router.post('/careers/apply', formLimiter, handleUpload(careerController.uploadResume.single('resume')), careerController.apply_to_job);
 
 // Contact form → straight into the CRM Enquiries module
-router.post('/enquiry', enquiryController.create_public_enquiry);
+router.post('/enquiry', formLimiter, enquiryController.create_public_enquiry);
 
 // Service inquiry with file attachments
 router.post(
   '/service-inquiry',
+  formLimiter,
   handleUpload(serviceInquiryController.attachmentUpload.array('attachments', 10)),
   serviceInquiryController.create_inquiry
 );

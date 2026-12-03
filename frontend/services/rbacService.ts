@@ -90,6 +90,7 @@ export type ManagedUser = {
   role: string;
   is_active: boolean;
   page_access: PageKey[];
+  page_access_set?: boolean;
   access_granted_by: string | null;
   access_granted_at: string | null;
   created_at: string;
