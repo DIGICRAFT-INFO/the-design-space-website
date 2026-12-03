@@ -30,6 +30,8 @@ export const ALL_PAGE_KEYS = [
   "web_cms_media",
   "web_cms_legal",
   "web_cms_settings",
+  "settings",
+  "access_control",
 ] as const;
 
 export type PageKey = (typeof ALL_PAGE_KEYS)[number];
@@ -61,6 +63,8 @@ export const PAGE_LABELS: Record<PageKey, string> = {
   web_cms_media: "CMS — Media Library",
   web_cms_legal: "CMS — Legal",
   web_cms_settings: "CMS — Site Settings",
+  settings: "Settings",
+  access_control: "Access Control",
 };
 
 export const PAGE_GROUPS = [
@@ -80,6 +84,10 @@ export const PAGE_GROUPS = [
       "web_cms_leads", "web_cms_seo", "web_cms_media", "web_cms_legal", "web_cms_settings",
     ] as PageKey[],
   },
+  {
+    label: "Administration",
+    keys: ["settings", "access_control"] as PageKey[],
+  },
 ];
 
 // ─── Managed user type ────────────────────────────────────────────────────────
@@ -91,6 +99,8 @@ export type ManagedUser = {
   is_active: boolean;
   page_access: PageKey[];
   page_access_set?: boolean;
+  /** true when this row is a super admin and the logged-in admin may not change it */
+  is_protected?: boolean;
   access_granted_by: string | null;
   access_granted_at: string | null;
   created_at: string;

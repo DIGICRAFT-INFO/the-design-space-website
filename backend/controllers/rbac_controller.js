@@ -1,5 +1,34 @@
 const User = require('../models/User');
 const { createNotification } = require('../services/in_app_notification_service');
+const { is_super_admin } = require('../middleware/permissions');
+
+// Who may change whom. Returns an error message, or null when allowed.
+//  - nobody changes their own access (stops self-promotion)
+//  - a super admin (owner / original manager) can only be changed by a super admin
+//  - only an owner can give the owner role
+//  - only a super admin can change an existing user's role
+//  - a delegated admin can only hand out pages they have themselves
+const check_can_manage = (actor, target, { role, page_access } = {}) => {
+  if (target && String(target._id) === String(actor._id)) {
+    return 'You cannot change your own access. Ask another admin.';
+  }
+  if (target && is_super_admin(target) && !is_super_admin(actor)) {
+    return 'This is a super admin account. Only a super admin can change it.';
+  }
+  if (role === 'owner' && actor.role !== 'owner') {
+    return 'Only an owner can give the owner role.';
+  }
+  if (target && role !== undefined && role !== target.role && !is_super_admin(actor)) {
+    return 'Only a super admin can change a role.';
+  }
+  if (Array.isArray(page_access) && !is_super_admin(actor)) {
+    const mine = actor.page_access || [];
+    const extra = page_access.filter((p) => !mine.includes(p));
+    if (extra.length) return 'You can only give pages you have yourself. Not allowed: ' + extra.join(', ');
+  }
+  return null;
+};
+const deny = (res, msg) => res.status(403).json({ detail: msg });
 
 // ── All pages available for access control ────────────────────────────────────
 const ALL_PAGES = [
@@ -31,6 +60,9 @@ const ALL_PAGES = [
   'web_cms_media',
   'web_cms_legal',
   'web_cms_settings',
+  // Administration
+  'settings',
+  'access_control',
 ];
 
 exports.get_all_pages = (req, res) => {
@@ -45,7 +77,8 @@ exports.list_managed_users = async (req, res) => {
     })
       .sort({ created_at: -1 })
       .select('-password');
-    res.json(users);
+    const actor_is_super = is_super_admin(req.user);
+    res.json(users.map((u) => ({ ...u.toJSON(), is_protected: is_super_admin(u) && !actor_is_super })));
   } catch (err) {
     res.status(500).json({ detail: err.message });
   }
@@ -67,6 +100,8 @@ exports.create_managed_user = async (req, res) => {
     if (existing) {
       return res.status(400).json({ detail: 'User with this email already exists.' });
     }
+    const blocked = check_can_manage(req.user, null, { role, page_access });
+    if (blocked) return deny(res, blocked);
 
     const user = await User.create({
       email,
@@ -113,6 +148,8 @@ exports.update_managed_user = async (req, res) => {
     const { full_name, email, role, page_access, new_password } = req.body;
     const user = await User.findById(req.params.userId);
     if (!user) return res.status(404).json({ detail: 'User not found.' });
+    const blocked = check_can_manage(req.user, user, { role, page_access });
+    if (blocked) return deny(res, blocked);
 
     if (full_name !== undefined) user.full_name = full_name;
     if (role !== undefined) user.role = role;
@@ -148,6 +185,8 @@ exports.grant_access = async (req, res) => {
     const { page_access, role } = req.body;
     const user = await User.findById(req.params.userId);
     if (!user) return res.status(404).json({ detail: 'User not found.' });
+    const blocked = check_can_manage(req.user, user, { role, page_access });
+    if (blocked) return deny(res, blocked);
 
     user.is_active = true;
     if (Array.isArray(page_access)) {
@@ -179,6 +218,8 @@ exports.revoke_access = async (req, res) => {
   try {
     const user = await User.findById(req.params.userId);
     if (!user) return res.status(404).json({ detail: 'User not found.' });
+    const blocked = check_can_manage(req.user, user);
+    if (blocked) return deny(res, blocked);
 
     user.is_active = false;
     user.page_access = [];
@@ -205,10 +246,8 @@ exports.delete_managed_user = async (req, res) => {
     const user = await User.findById(req.params.userId);
     if (!user) return res.status(404).json({ detail: 'User not found.' });
 
-    // Prevent deleting self
-    if (user._id === req.user._id) {
-      return res.status(400).json({ detail: 'You cannot delete your own account.' });
-    }
+    const blocked = check_can_manage(req.user, user);
+    if (blocked) return deny(res, blocked);
 
     await User.findByIdAndDelete(req.params.userId);
     res.status(204).send();
@@ -225,6 +264,10 @@ exports.update_page_access = async (req, res) => {
       return res.status(400).json({ detail: 'page_access must be an array.' });
     }
 
+    const target = await User.findById(req.params.userId);
+    if (!target) return res.status(404).json({ detail: 'User not found.' });
+    const blocked = check_can_manage(req.user, target, { page_access });
+    if (blocked) return deny(res, blocked);
     const user = await User.findByIdAndUpdate(
       req.params.userId,
       { page_access: page_access.filter((p) => ALL_PAGES.includes(p)), page_access_set: true, access_granted_by: req.user._id, access_granted_at: new Date() },

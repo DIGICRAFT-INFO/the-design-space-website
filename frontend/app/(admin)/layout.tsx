@@ -136,8 +136,6 @@ export default function DashboardLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Secure Role Verification
-  const adminRoles = ["owner", "manager", "accountant"];
-  const isAdmin = userRole ? adminRoles.includes(userRole) : false;
   const isOwner = userRole === "owner";
 
   // Page visibility — owner always sees all; others use page_access array
@@ -169,6 +167,8 @@ export default function DashboardLayout({
     web_cms_media: "/dashboard/web-cms/media",
     web_cms_legal: "/dashboard/web-cms/legal",
     web_cms_settings: "/dashboard/web-cms/settings",
+    settings: "/dashboard/settings",
+    access_control: "/dashboard/access-control",
   };
   const HREF_TO_KEY: Record<string, string> = Object.fromEntries(
     Object.entries(PAGE_KEY_MAP).map(([k, v]) => [v, k])
@@ -186,6 +186,15 @@ export default function DashboardLayout({
   function firstAllowedHref(): string | null {
     const all = [...navItems, ...websiteCmsItems];
     return all.find((i) => canSee(i.href))?.href ?? null;
+  }
+  // Is the current URL allowed? Longest matching page wins (/dashboard/clients is "clients").
+  // "dashboard" only covers /dashboard itself, so /dashboard/profile is never blocked by it.
+  function pathAllowed(): boolean {
+    if (isOwner) return true;
+    const matchedKey = Object.entries(PAGE_KEY_MAP)
+      .filter(([k, href]) => pathname === href || (k !== "dashboard" && pathname.startsWith(href + "/")))
+      .sort((a, b) => b[1].length - a[1].length)[0]?.[0];
+    return matchedKey ? canAccessKey(accessUser, matchedKey) : true;
   }
 
   useEffect(() => {
@@ -308,6 +317,7 @@ export default function DashboardLayout({
               ...(typeof data.role === "string" ? { role: data.role } : {}),
             };
             localStorage.setItem("user", JSON.stringify(updated));
+            window.dispatchEvent(new Event("access-updated")); // let the dashboard page refresh itself
             setPageAccess(data.page_access);
             setAccessSet(freshSet);
             if (typeof data.role === "string") setUserRole(data.role.toLowerCase().trim());
@@ -322,19 +332,25 @@ export default function DashboardLayout({
     }
 
     checkAccess();
-    // Also poll every 30 seconds while tab is open
-    const interval = setInterval(checkAccess, 30000);
-    return () => clearInterval(interval);
+    // Check every 4 seconds, and the moment the tab is opened again, so a removed
+    // permission (or a revoked / deleted user) takes effect almost instantly.
+    const interval = setInterval(checkAccess, 4000);
+    const onVisible = () => { if (document.visibilityState === "visible") checkAccess(); };
+    window.addEventListener("focus", checkAccess);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", checkAccess);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, authChecked]);
 
-  // If the user may not open /dashboard itself, send them to the first page they can use
+  // The moment this page stops being allowed (access removed, or the URL was typed by hand),
+  // move the user to the first page they can still use.
   useEffect(() => {
-    if (!authChecked || isOwner || pathname !== "/dashboard") return;
-    if (!canSee("/dashboard")) {
-      const first = firstAllowedHref();
-      if (first) router.replace(first);
-    }
+    if (!authChecked || isOwner) return;
+    if (!pathAllowed()) router.replace(firstAllowedHref() || "/dashboard/profile");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authChecked, pathname, pageAccess, accessSet, userRole]);
 
@@ -353,20 +369,7 @@ export default function DashboardLayout({
   }
 
   // 2. Strict URL Security Check (Pre-render Gate) - Role-based path access
-  const checkPathAccess = (): boolean => {
-    // Owner always has full access
-    if (isOwner) return true;
-    // Longest matching page wins (so /dashboard/clients is "clients", not "dashboard")
-    const matchedKey = Object.entries(PAGE_KEY_MAP)
-      .filter(([, href]) => pathname === href || pathname.startsWith(href + "/"))
-      .sort((a, b) => b[1].length - a[1].length)[0]?.[0];
-    if (matchedKey) return canAccessKey(accessUser, matchedKey);
-    // Pages outside the access list stay role-based
-    if (pathname.startsWith("/dashboard/settings")) {
-      return userRole === "owner" || userRole === "manager" || userRole === "accountant";
-    }
-    return true; // e.g. /dashboard/profile, /dashboard/access-control
-  };
+  const checkPathAccess = pathAllowed;
   if (!checkPathAccess()) {
     return (
       <div className="flex flex-col items-center justify-center h-screen w-full text-center bg-[#FAF8F5] p-6">
@@ -504,7 +507,7 @@ export default function DashboardLayout({
           </Link>
 
           {/* Access Control — owner + manager */}
-          {(isOwner || userRole === "manager") && (
+          {canAccessKey(accessUser, "access_control") && (
             <Link
               href="/dashboard/access-control"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${
@@ -518,7 +521,7 @@ export default function DashboardLayout({
             </Link>
           )}
 
-          {(isAdmin || userRole === "accountant") && (
+          {canAccessKey(accessUser, "settings") && (
             <Link
               href="/dashboard/settings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${

@@ -83,10 +83,22 @@ function required_page_keys(req) {
       if (rest.includes('proposal')) return ['proposals'];
       return null;
     case 'auth': return rest.startsWith('/manager') ? ['pending_users'] : null;
+    case 'settings': return ['settings'];
+    // Access Control API: only users who were given the "Access Control" page
+    // (or legacy owner/manager). /rbac/my-access/ only needs a login.
+    case 'rbac': return rest.startsWith('/my-access') ? null : ['access_control'];
     case 'web-cms': return web_cms_keys(rest);
     default: return null;
   }
 }
+// Super admin = owner, or the original (never configured) manager account.
+// Delegated admins (configured through Access Control) can never change a super admin.
+function is_super_admin(user) {
+  if (!user) return false;
+  if (user.role === 'owner') return true;
+  return user.role === 'manager' && !user.page_access_set && (user.page_access || []).length === 0;
+}
+exports.is_super_admin = is_super_admin;
 function is_page_restricted(user) {
   return user.role !== 'owner' && (!!user.page_access_set || (user.page_access || []).length > 0);
 }

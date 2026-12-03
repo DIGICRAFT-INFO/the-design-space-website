@@ -449,8 +449,8 @@ export default function AccessControlPage() {
 
                     {/* Pages */}
                     <div>
-                      <button onClick={() => setDrawer(user)}
-                        className="text-[12px] font-semibold text-[#C8922A] hover:underline">
+                      <button onClick={() => setDrawer(user)} disabled={!!user.is_protected}
+                        className="text-[12px] font-semibold text-[#C8922A] hover:underline disabled:no-underline disabled:cursor-default">
                         {!user.page_access_set && user.page_access.length === 0 ? "Role default" : user.page_access.length === ALL_PAGE_KEYS.length ? "All pages" : `${user.page_access.length} pages`}
                       </button>
                     </div>
@@ -470,6 +470,11 @@ export default function AccessControlPage() {
                     </div>
 
                     {/* Actions */}
+                    {user.is_protected ? (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#9A8F82] bg-[#F5F3EF] border border-[#EDE8DF] rounded-full px-2.5 py-1" title="Only a super admin can change this account">
+                        Super admin
+                      </span>
+                    ) : (
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button onClick={() => setDrawer(user)} title="Manage access"
                         className="p-1.5 text-[#9A8F82] hover:text-[#C8922A] hover:bg-[#FDF3E3] rounded-lg transition-colors">
@@ -495,6 +500,7 @@ export default function AccessControlPage() {
                         {deleting === user.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                       </button>
                     </div>
+                    )}
                   </div>
                 );
               })

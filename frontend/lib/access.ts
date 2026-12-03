@@ -27,6 +27,8 @@ const LEGACY_ROLES: Record<string, string[]> = {
   enquiries: ALL,
   history: ALL,
   notifications: ALL,
+  settings: ["owner", "manager", "accountant"],
+  access_control: OM,
 };
 
 export function isRestricted(user: AccessUser): boolean {

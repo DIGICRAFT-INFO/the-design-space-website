@@ -278,6 +278,19 @@ export default function DashboardPage() {
   }, []);
 
   // Helper: owner sees all, others check page_access
+  // The layout re-checks access every few seconds; when it changes, refresh our copy right away
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const u = JSON.parse(localStorage.getItem("user") || "{}");
+        if (Array.isArray(u.page_access)) setPageAccess(u.page_access);
+        setAccessSet(!!u.page_access_set);
+        if (u.role) setUserRole(String(u.role).toLowerCase());
+      } catch { /* ignore */ }
+    };
+    window.addEventListener("access-updated", sync);
+    return () => window.removeEventListener("access-updated", sync);
+  }, []);
   // Same rule as the sidebar (lib/access.ts): configured users see only what is ticked
   const hasAccess = (key: string) =>
     canAccessKey({ role: userRole, page_access: pageAccess, page_access_set: accessSet }, key);
