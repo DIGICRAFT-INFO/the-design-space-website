@@ -736,6 +736,20 @@ export default function InvoicesPage() {
     overdue: invoices.filter((i) => i.status === "overdue").length,
   };
 
+  // Per quotation: its total and what has been received across ALL its (non-cancelled) invoices,
+  // so an advance / milestone invoice also shows what is still due on the whole quotation.
+  const quotationDue: Record<string, { total: number; received: number }> = {};
+  invoices.forEach((i: any) => {
+    if (i.status === "cancelled" || !i.quotation) return;
+    const q = i.quotation;
+    const qid = typeof q === "string" ? q : q.id || q._id;
+    if (!qid) return;
+    const total = typeof q === "object" ? parseFloat(q.grand_total || "0") : 0;
+    const e = quotationDue[qid] || { total, received: 0 };
+    if (!e.total && total) e.total = total;
+    e.received += parseFloat(i.amount_paid || "0");
+    quotationDue[qid] = e;
+  });
   const filtered = invoices.filter((inv) => {
     const q = search.toLowerCase();
     const matchSearch =
@@ -981,6 +995,18 @@ export default function InvoicesPage() {
                             Bal: {fmt(inv.balance_due)}
                           </p>
                         )}
+                      {(() => {
+                        const q: any = (inv as any).quotation;
+                        const qid = q && (typeof q === "string" ? q : q.id || q._id);
+                        const e = qid ? quotationDue[qid] : null;
+                        if (!e || !e.total || inv.invoice_type === "full") return null;
+                        const due = Math.max(0, e.total - e.received);
+                        return (
+                          <p className="text-[10px] text-[#6B6259] mt-0.5" title="Quotation total minus all payments received">
+                            Quotation due: <span className={due > 0 ? "text-red-600 font-semibold" : "text-emerald-600 font-semibold"}>{fmt(due)}</span>
+                          </p>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-4 text-right">
                       <span

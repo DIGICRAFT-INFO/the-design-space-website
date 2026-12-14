@@ -3,7 +3,7 @@ const router = express.Router();
 const { 
   get_invoices, create_invoice, get_invoice_detail, 
   update_invoice, delete_invoice, generate_invoice, get_invoice_pdf,
-  send_invoice, mark_invoice_paid, copy_invoice, create_direct_invoice
+  send_invoice, mark_invoice_paid, copy_invoice, create_direct_invoice, get_quotation_billing
 } = require('../controllers/invoice_controller');
 
 const {
@@ -24,6 +24,13 @@ router.post(
   generate_invoice,
 );
 
+// Billing position of a quotation (total / invoiced / received / still to bill / dues)
+router.get(
+  "/quotation-billing/:quotationId/",
+  is_authenticated,
+  is_manager_or_above,
+  get_quotation_billing,
+);
 // Direct invoice creation WITHOUT quotation (manual/ad-hoc billing)
 router.post(
   "/direct/",

@@ -38,6 +38,16 @@ exports.get_invoice_pdf = async (req, res) => {
   }
 };
 
+// GET /invoices/quotation-billing/:quotationId/  -> quotation total, invoiced, received, remaining, dues
+exports.get_quotation_billing = async (req, res) => {
+  try {
+    const data = await invoiceService.get_quotation_billing(req.params.quotationId);
+    if (!data) return res.status(404).json({ detail: 'Quotation not found.' });
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ detail: error.message });
+  }
+};
 // InvoiceListCreateView -> GET
 exports.get_invoices = async (req, res) => {
   try {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolioItem } from "@/services/websiteService";
 import { resolveMediaUrl } from "@/lib/media";
@@ -36,6 +37,14 @@ export default async function PortfolioDetailPage({ params }: { params: Promise<
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+        <Link
+          href="/portfolio"
+          className="absolute z-10 top-24 md:top-28 left-6 md:left-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/35 backdrop-blur-md border border-white/25 text-white text-[11px] tracking-[0.16em] uppercase hover:bg-white hover:text-[#1C1C1C] transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+          Back to Portfolio
+        </Link>
         <div className="absolute bottom-0 left-0 right-0 max-w-[1600px] mx-auto px-6 md:px-10 pb-12 md:pb-16">
           <p className="text-[12px] tracking-[0.3em] uppercase text-[var(--ds-gold)] mb-3 capitalize">
             {project.project_type}
@@ -135,6 +144,15 @@ export default async function PortfolioDetailPage({ params }: { params: Promise<
           <PortfolioGallery images={rest} projectTitle={project.title} />
         </section>
       )}
+      <section className="max-w-[1600px] mx-auto px-6 md:px-10 pb-20 md:pb-28">
+        <Link
+          href="/portfolio"
+          className="inline-flex items-center gap-2 text-[11px] tracking-[0.18em] uppercase text-[var(--ds-ink-soft)] hover:text-[var(--ds-gold)] transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+          All projects
+        </Link>
+      </section>
     </>
   );
 }

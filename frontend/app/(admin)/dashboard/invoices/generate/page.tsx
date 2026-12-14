@@ -132,6 +132,18 @@ export default function GenerateInvoicePage() {
     finally { setSelectedQDetailLoading(false); }
   };
 
+  // Billing position of the selected quotation (total / already invoiced / received / still to bill / due)
+  const [billing, setBilling] = useState<any>(null);
+  useEffect(() => {
+    if (!qForm.quotation_id) { setBilling(null); return; }
+    let alive = true;
+    fetch(`${API_BASE}/invoices/quotation-billing/${qForm.quotation_id}/`, { headers: getAuthHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive) setBilling(d); })
+      .catch(() => { if (alive) setBilling(null); });
+    return () => { alive = false; };
+  }, [qForm.quotation_id]);
+
   const handleQTypeChange = (type: InvoiceType) => {
     const t = INVOICE_TYPES.find(x => x.value === type)!;
     setQForm(f => ({ ...f, invoice_type: type, milestone_percentage: t.defaultPct, due_days: t.defaultDays, milestone_label: t.defaultLabel }));
@@ -189,6 +201,12 @@ export default function GenerateInvoicePage() {
       const fixed = parseFloat(qFixedAmount) || 0;
       if (fixed <= 0) e.qFixedAmount = "Fixed amount must be greater than 0";
       else if (fixed > qGrandTotal) e.qFixedAmount = `Amount ₹${fixed.toLocaleString("en-IN")} exceeds quotation total ₹${qGrandTotal.toLocaleString("en-IN")}`;
+    }
+    if (billing && qForm.invoice_type !== "full" && qAmount > billing.remaining_to_invoice + 1) {
+      e.quotation_id = `Only ${fmt(billing.remaining_to_invoice)} is left to invoice on this quotation (${fmt(billing.invoiced)} already invoiced). Reduce this invoice.`;
+    }
+    if (billing && qForm.invoice_type === "full" && billing.invoiced > 0) {
+      e.quotation_id = `${fmt(billing.invoiced)} is already invoiced on this quotation. Use Milestone / Final for the rest (${fmt(billing.remaining_to_invoice)}).`;
     }
     setQErrors(e);
     if (Object.keys(e).length) return;
@@ -368,6 +386,28 @@ export default function GenerateInvoicePage() {
                           Quotation is <strong>{selectedQ.status}</strong> — backend may reject. Approve it first for best results.
                         </div>
                       )}
+                      {billing && (
+                        <div className="mt-3 rounded-xl border border-[#EDE8DF] bg-[#FAF8F5] p-4">
+                          <p className="text-[10px] font-bold text-[#9A8F82] uppercase tracking-wider mb-3">Billing status of this quotation</p>
+                          <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-[12px]">
+                            <span className="text-[#6B6259]">Quotation total</span><span className="text-right font-semibold text-[#1C1C1C]">{fmt(billing.quotation_total)}</span>
+                            <span className="text-[#6B6259]">Already invoiced</span><span className="text-right font-semibold text-[#1C1C1C]">{fmt(billing.invoiced)}</span>
+                            <span className="text-[#6B6259]">Payment received</span><span className="text-right font-semibold text-emerald-600">{fmt(billing.received)}</span>
+                            <span className="text-[#6B6259]">Still to invoice</span><span className="text-right font-semibold text-[#C8922A]">{fmt(billing.remaining_to_invoice)}</span>
+                            <span className="text-[#6B6259] border-t border-[#EDE8DF] pt-2">Balance due (total - received)</span><span className="text-right font-bold text-red-600 border-t border-[#EDE8DF] pt-2">{fmt(billing.balance_due)}</span>
+                          </div>
+                          {billing.invoices?.length > 0 && (
+                            <div className="mt-3 pt-3 border-t border-[#EDE8DF] space-y-1">
+                              {billing.invoices.map((i: any) => (
+                                <div key={i.id} className="flex items-center justify-between text-[11px] text-[#6B6259]">
+                                  <span>{i.invoice_number}{i.milestone_label ? ` - ${i.milestone_label}` : ""} <span className="uppercase text-[9px] text-[#9A8F82]">({i.status})</span></span>
+                                  <span>{fmt(i.amount_paid)} / {fmt(i.grand_total)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -434,6 +474,7 @@ export default function GenerateInvoicePage() {
                                 <p className="text-[10px] text-[#9A8F82] uppercase font-bold mb-0.5">Invoice Amount</p>
                                 <p className="text-[16px] font-bold text-[#C8922A]">{fmt(qAmount)}</p>
                                 <p className="text-[10px] text-[#9A8F82]">{qForm.milestone_percentage}% of {fmt(qGrandTotal)}</p>
+                                {billing && <p className="text-[10px] text-[#6B6259] mt-1">Left after this: {fmt(Math.max(0, billing.remaining_to_invoice - qAmount))}</p>}
                               </div>
                             )}
                           </div>
@@ -455,6 +496,7 @@ export default function GenerateInvoicePage() {
                                 <p className="text-[10px] text-[#9A8F82] uppercase font-bold mb-0.5">Invoice Amount</p>
                                 <p className="text-[16px] font-bold text-[#C8922A]">₹{parseFloat(qFixedAmount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
                                 <p className="text-[10px] text-[#9A8F82]">{effectivePct}% of {fmt(qGrandTotal)}</p>
+                                {billing && <p className="text-[10px] text-[#6B6259] mt-1">Left after this: {fmt(Math.max(0, billing.remaining_to_invoice - qAmount))}</p>}
                               </div>
                             )}
                           </div>

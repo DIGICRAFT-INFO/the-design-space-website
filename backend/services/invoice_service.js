@@ -3,6 +3,43 @@ const InvoiceItem = require('../models/invoice_item');
 const Quotation = require('../models/quotation');
 const mongoose = require('mongoose');
 
+const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+// Project-level billing position of one quotation: what the quotation is worth, how much has
+// been invoiced (cancelled invoices ignored), how much money was actually received, and what is
+// still to be invoiced / still due. Used by the Generate Invoice screen and the invoice PDF.
+exports.get_quotation_billing = async (quotation_id, session) => {
+  if (!quotation_id) return null;
+  let qq = Quotation.findById(quotation_id);
+  if (session) qq = qq.session(session);
+  const quotation = await qq;
+  if (!quotation) return null;
+  let iq = Invoice.find({ quotation: quotation_id, status: { $ne: 'cancelled' } }).sort({ created_at: 1 });
+  if (session) iq = iq.session(session);
+  const invoices = await iq;
+  const total = r2(quotation.grand_total || 0);
+  const invoiced = r2(invoices.reduce((s, i) => s + (Number(i.grand_total) || 0), 0));
+  const received = r2(invoices.reduce((s, i) => s + (Number(i.amount_paid) || 0), 0));
+  return {
+    quotation_id: String(quotation._id),
+    quotation_number: quotation.quote_number,
+    quotation_total: total,
+    invoiced,
+    received,
+    remaining_to_invoice: Math.max(0, r2(total - invoiced)),
+    balance_due: Math.max(0, r2(total - received)),
+    invoices: invoices.map((i) => ({
+      id: String(i._id),
+      invoice_number: i.invoice_number,
+      invoice_type: i.invoice_type,
+      milestone_label: i.milestone_label || '',
+      grand_total: r2(i.grand_total || 0),
+      amount_paid: r2(i.amount_paid || 0),
+      status: i.status,
+    })),
+  };
+};
+
 // Resolve client + project name snapshots from a project id
 const resolveSnapshots = async (projectId, session) => {
   if (!projectId) return { client_name_snapshot: '', project_name_snapshot: '' };
@@ -84,20 +121,54 @@ exports.generate_invoice_from_quotation = async (data) => {
     const due_date = new Date(today);
     due_date.setDate(today.getDate() + due_days);
 
-    // For 'full' invoice type, always use 100% regardless of what was passed
-    const effectivePercentage = invoice_type === 'full' ? 100 : milestone_percentage;
-    const percentage = effectivePercentage / 100;
+    const round2 = (num) => Math.round((num + Number.EPSILON) * 100) / 100;
+    const quotTotal = round2(quotation.grand_total || 0);
+
+    // How much of the quotation this invoice bills.
+    //  - full            : 100%
+    //  - fixed amount    : EXACTLY that rupee amount. The old code turned it into a rounded % first
+    //                      (15000 / 21000 = 71.43%) and billed 71.43% of 21000 = 15000.30.
+    //  - percentage mode : that % of the quotation.
+    const fixedAmt = invoice_type === 'full' ? 0 : (parseFloat(milestone_fixed_amount) || 0);
+    if (fixedAmt < 0) throw new Error('Fixed amount must be greater than 0.');
+    if (fixedAmt > 0 && quotTotal <= 0) throw new Error('This quotation has no total, so a fixed amount cannot be billed.');
+    const ratio = invoice_type === 'full'
+      ? 1
+      : (fixedAmt > 0 ? fixedAmt / quotTotal : (parseFloat(milestone_percentage) || 0) / 100);
+    if (!(ratio > 0)) throw new Error('Invoice percentage must be greater than 0.');
+    const effectivePercentage = invoice_type === 'full' ? 100 : Math.round(ratio * 10000) / 100; // display only
+
+    // Never bill more than the quotation is worth in total (cancelled invoices don't count).
+    // Rs 1 tolerance so older invoices that carry a few paise of rounding don't block new ones.
+    const billing = await exports.get_quotation_billing(quotation_id, session);
+    const thisAmount = fixedAmt > 0 ? round2(fixedAmt) : round2(quotTotal * ratio);
+    if (billing && round2(billing.invoiced + thisAmount) > round2(quotTotal + 1)) {
+      const fmtINR = (n) => 'Rs. ' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      throw new Error(
+        'Quotation ' + quotation.quote_number + ' is worth ' + fmtINR(quotTotal) + ' and ' + fmtINR(billing.invoiced) +
+        ' is already invoiced, so only ' + fmtINR(billing.remaining_to_invoice) + ' is left to invoice. ' +
+        'Reduce this invoice, or cancel an earlier invoice first.'
+      );
+    }
 
     // Scaled financials
-    const round2 = (num) => Math.round((num + Number.EPSILON) * 100) / 100;
-    
-    const subtotal = round2(quotation.subtotal * percentage);
-    const taxable_amount = round2(quotation.taxable_amount * percentage);
-    const cgst_amount = round2(quotation.cgst_amount * percentage);
-    const sgst_amount = round2(quotation.sgst_amount * percentage);
-    const igst_amount = round2(quotation.igst_amount * percentage);
+    let subtotal = round2(quotation.subtotal * ratio);
+    let taxable_amount = round2(quotation.taxable_amount * ratio);
+    const cgst_amount = round2(quotation.cgst_amount * ratio);
+    const sgst_amount = round2(quotation.sgst_amount * ratio);
+    const igst_amount = round2(quotation.igst_amount * ratio);
     const total_tax = round2(cgst_amount + sgst_amount + igst_amount);
-    const grand_total = round2(taxable_amount + total_tax);
+    let grand_total = round2(taxable_amount + total_tax);
+    if (fixedAmt > 0) {
+      // Make the invoice total the exact rupee amount that was typed; the few paise of rounding
+      // drift go into the taxable value, never into tax or the total.
+      const drift = round2(fixedAmt - grand_total);
+      if (drift !== 0) {
+        subtotal = round2(subtotal + drift);
+        taxable_amount = round2(taxable_amount + drift);
+      }
+      grand_total = round2(fixedAmt);
+    }
 
     const invoice_number = await exports.generate_invoice_number();
 
@@ -131,9 +202,18 @@ exports.generate_invoice_from_quotation = async (data) => {
       quantity: q_item.quantity,
       unit: q_item.unit,
       rate: q_item.rate,                              // original rate — not scaled
-      amount: round2(q_item.amount * percentage)      // amount scaled by milestone %
+      amount: round2(q_item.amount * ratio)           // amount scaled by the billed share
     }));
 
+    // Line items must add up to the invoice subtotal (rounding drift goes on the last line)
+    if (invoiceItems.length > 0) {
+      const itemsSum = round2(invoiceItems.reduce((s, it) => s + it.amount, 0));
+      const itemsDrift = round2(subtotal - itemsSum);
+      if (itemsDrift !== 0) {
+        const last = invoiceItems[invoiceItems.length - 1];
+        last.amount = round2(last.amount + itemsDrift);
+      }
+    }
     await InvoiceItem.insertMany(invoiceItems, { session });
 
     await session.commitTransaction();

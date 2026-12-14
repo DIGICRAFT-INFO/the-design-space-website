@@ -99,6 +99,8 @@ export default function WebCmsPortfolioPage() {
     setSaving(p.id);
     try {
       const updated = await updatePortfolio(p.id, {
+        title: (p.title || "").trim() || undefined,
+        description: p.description ?? "",
         status: p.status,
         project_type: p.project_type,
         project_type_label: p.project_type_label || "",
@@ -142,7 +144,7 @@ export default function WebCmsPortfolioPage() {
         </Link>
       </div>
       <p className="text-[11px] text-[#9A8F82] mb-6">
-        Titles, descriptions, images and PDFs are managed on the existing Portfolio screen — this page only controls how a project appears on the website.
+        Images and PDFs are managed on the Portfolio screen. Open a project below to edit its title, description (content), type, order and website settings.
       </p>
 
       <div className="bg-white border border-[#EDE8DF] rounded-2xl p-5 mb-6">
@@ -234,6 +236,17 @@ export default function WebCmsPortfolioPage() {
 
                 {open && (
                   <div className="px-5 pb-5 border-t border-[#EDE8DF] pt-4">
+                    <div className="grid grid-cols-1 gap-4 mb-4">
+                      <div>
+                        <label className={labelClass}>Project Title (shown on the website)</label>
+                        <input className={inputClass} value={p.title || ""} onChange={(e) => patchLocal(p.id, { title: e.target.value })} />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Description / Content (shown on the project page)</label>
+                        <textarea rows={5} maxLength={2000} className={inputClass} value={p.description || ""} onChange={(e) => patchLocal(p.id, { description: e.target.value })} />
+                        <p className="text-[10px] text-[#9A8F82] mt-1">{(p.description || "").length}/2000 characters</p>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                       <div>
                         <label className={labelClass}>Website Status</label>

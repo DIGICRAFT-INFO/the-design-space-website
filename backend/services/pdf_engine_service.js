@@ -747,6 +747,14 @@ exports.render_invoice_pdf = async (invoice) => {
 
   // Fetch payment records
   const payments = await PaymentRecord.find({ invoice: invoice._id }).sort({ payment_date: 1 }).lean();
+  // Project-level position of the linked quotation (total / invoiced / received / dues)
+  let billing = null;
+  if (invoice.quotation) {
+    try {
+      const qid = invoice.quotation._id || invoice.quotation;
+      billing = await require('./invoice_service').get_quotation_billing(String(qid));
+    } catch (e) { billing = null; }
+  }
 
   const color = brand_color(brand);
   const firm_name = (brand && brand.firm_name) || 'The Design Space';
@@ -1053,13 +1061,38 @@ exports.render_invoice_pdf = async (invoice) => {
 
     doc.rect(T_X, y, T_W, 20).fill(balanceDue <= 0 ? '#ECFDF5' : '#FEF2F2');
     doc.fontSize(9).fillColor(bdColor).font('Helvetica-Bold')
-       .text('Balance Due', T_X + 6, y + 5, { width: T_W - 90 });
+       .text(billing && invoice.invoice_type !== 'full' ? 'Balance (This Invoice)' : 'Balance Due', T_X + 6, y + 5, { width: T_W - 90 });
     doc.fontSize(9).fillColor(bdColor).font('Helvetica-Bold')
        .text(balanceDue <= 0 ? 'FULLY PAID ✓' : INR(balanceDue),
              T_X + T_W - 90, y + 5, { width: 84, align: 'right' });
     y += 24;
   }
 
+  // Project billing summary: quotation total / invoiced / received / still due
+  if (billing && invoice.invoice_type !== 'full'
+      && (billing.invoices.length > 1 || Number(billing.quotation_total) - Number(invoice.grand_total) > 1)) {
+    y += 4;
+    const rows = [
+      ['Quotation Total', INR(billing.quotation_total)],
+      ['Invoiced So Far (all invoices)', INR(billing.invoiced)],
+      ['Payment Received (all invoices)', INR(billing.received)],
+      ['Still To Be Invoiced', INR(billing.remaining_to_invoice)],
+      ['Balance Due On Quotation', INR(billing.balance_due)],
+    ];
+    const sh = 22 + rows.length * 14;
+    if (y + sh > FOOTER_SAFE - 20) { draw_inv_footer('Page 1 of 2'); doc.addPage(); y = 48; }
+    doc.rect(ML, y, 4, sh).fill(color);
+    doc.rect(ML + 4, y, CW - 4, sh).fill('#FDF3E3');
+    doc.fontSize(7).fillColor(GREY).font('Helvetica-Bold').text('PROJECT BILLING SUMMARY', ML + 10, y + 5);
+    rows.forEach(([k, v], ri) => {
+      const last = ri === rows.length - 1;
+      doc.fontSize(8.5).fillColor(last ? '#C0392B' : DARK).font(last ? 'Helvetica-Bold' : 'Helvetica')
+         .text(k, ML + 10, y + 18 + ri * 14, { width: 260 });
+      doc.fontSize(8.5).fillColor(last ? '#C0392B' : DARK).font('Helvetica-Bold')
+         .text(v, ML + 10, y + 18 + ri * 14, { width: CW - 28, align: 'right' });
+    });
+    y += sh + 8;
+  }
   // ── Payment History ───────────────────────────────────────────────────────
   if (payments.length > 0) {
     y += 6;

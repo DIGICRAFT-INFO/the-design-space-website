@@ -176,7 +176,7 @@ export default function HeroSlider({ slides, autoPlayInterval = 5000 }: Props) {
 
       {/* ── Text content overlay ─────────────────────────────────────── */}
       <div
-        className="relative max-w-[1600px] w-full mx-auto px-5 md:px-10 pb-20 md:pb-24 pt-20"
+        className="relative max-w-[1600px] w-full mx-auto px-5 md:px-10 pb-24 md:pb-28 pt-20"
         style={{ zIndex: 10 }}
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -212,7 +212,7 @@ export default function HeroSlider({ slides, autoPlayInterval = 5000 }: Props) {
                   as="a"
                   href={activeSlide.cta_link}
                   data-cursor="View"
-                  className="shrink-0 inline-flex items-center gap-2 px-5 md:px-6 py-3 md:py-3.5 bg-white text-[#1C1C1C] rounded-full text-[11px] tracking-[0.14em] uppercase font-medium"
+                  className="shrink-0 self-start sm:self-auto inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3 md:py-3.5 bg-white text-[#1C1C1C] rounded-full text-[11px] tracking-[0.14em] uppercase font-medium"
                 >
                   {activeSlide.cta_label}
                 </MagneticButton>
@@ -254,8 +254,8 @@ export default function HeroSlider({ slides, autoPlayInterval = 5000 }: Props) {
       {/* ── Dot indicators ───────────────────────────────────────────── */}
       {totalSlides > 1 && (
         <div
-          className="absolute bottom-24 md:bottom-28 left-1/2 -translate-x-1/2 flex items-center gap-2"
-          style={{ zIndex: 20 }}
+          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2"
+          style={{ zIndex: 20, bottom: "max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem))" }}
         >
           {sortedSlides.map((slide, index) => (
             <button
